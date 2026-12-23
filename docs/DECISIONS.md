@@ -40,6 +40,7 @@ What has been decided, what is still open, and what was rejected. This file exis
 | D-28 | An expired lease is claimed directly, without going back to `pending` | One claim query, no extra step | 2026-12-23 |
 | D-29 | `Retry-After` is respected up to 8 hours | Respects the receiver without letting it delay a delivery forever | 2026-12-23 |
 | D-30 | API keys are created and revoked with a script. There are no key routes | Key routes would themselves need a way to sign in first | 2026-12-23 |
+| D-31 | The default branch is `develop`. There is no `main` | The owner is more familiar with this name | 2026-12-23 |
 
 ## Defaults, not yet confirmed
 

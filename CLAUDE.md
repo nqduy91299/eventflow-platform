@@ -7,7 +7,7 @@ The owner is building this to learn backend engineering and must be able to expl
 ## How to work on a task
 
 1. Read the GitHub issue (`gh issue view N`), the spec sections it relates to, and `docs/DECISIONS.md`.
-2. Work on a branch named `N-short-name`, never directly on `main`.
+2. Work on a branch named `N-short-name`, never directly on `develop`.
 3. **Before writing code, give a short plan and wait for approval.** Cover the approach, the files to change, what can fail (crash, concurrent requests, timeout), and the tests that will prove it works.
 4. Implement in small parts. After each part, stop and explain what it does and why.
 5. Run the tests and show the real output. Never say something works without running it.
