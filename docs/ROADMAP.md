@@ -66,7 +66,7 @@ Nothing is reachable from the internet before week 7, because API keys and SSRF 
 ## Week 6: dashboard (proposed)
 
 - **Read API:** 6.1 `GET /v1/events` with cursor pagination
-- **App and sign-in:** 6.2 `apps/web` with shared types · 6.3 API key in an `httpOnly` cookie · 6.4 the Next.js server calls the API
+- **App and sign-in:** 6.2 `apps/web` with shared types · 6.3 API key in an `httpOnly` cookie, and a "View demo" button without sign-in · 6.4 the Next.js server calls the API
 - **Screens:** 6.5 event list · 6.6 pagination, loading, empty and error states · 6.7 delivery timeline · 6.8 replay button
 - **Try it:** 6.9 if there is time, a demo page with a "customer pays" button and a switch for the warehouse · 6.10 watch one person use it
 
@@ -82,6 +82,7 @@ Week 7 has only 4 days, so steps 7.7–7.9 are done in week 8. The demo holds on
 
 - **Operate:** 7.7 deploy on merge · 7.8 nightly backup and one real restore · 7.9 rollback guide
 - **Benchmark:** 8.1 run F1–F10 and finish what is missing first · 8.2 choose one question, record hardware and data · 8.3 k6 script · 8.4 compare 1, 2 and 4 workers · 8.5 `EXPLAIN ANALYZE` on the claim query · 8.6 `docs/benchmark.md` with its limits
+- **If there is time:** 8.7 Google sign-in (OAuth 2.0)
 
 ## Weeks 9–10: explain it (proposed)
 

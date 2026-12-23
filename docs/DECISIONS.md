@@ -31,6 +31,7 @@ What has been decided, what is still open, and what was rejected. This file exis
 | D-14 | Code one issue at a time with an AI assistant that plans first. The owner decides and writes the ADRs | The owner must be able to explain all of it | 2026-12-23 |
 | D-16 | 6 attempts, waiting 1 min, 5 min, 30 min, 2 h, 8 h with jitter | Long enough for the first version, and kept as configuration. After a longer outage, deliveries are replayed one by one until bulk replay exists | 2026-12-23 |
 | D-17 | Retry everything that is not `2xx`, except `410` and addresses blocked by SSRF protection, which go to dead-letter at once | A receiver can return `404` for a minute while deploying. A few useless requests cost less than lost events | 2026-12-23 |
+| D-22 | Week 6: sign in by pasting an API key, plus a "View demo" button without sign-in. Week 8, if there is time: Google sign-in. Organizations come from a seed script until then | The demo opens in one click, and the effort goes into reliable delivery first. API keys are needed anyway | 2026-12-23 |
 | D-23 | Data is kept forever for now | Deleting an event also frees its idempotency key | 2026-12-23 |
 | D-24 | The webhook body has `id`, `type`, `created_at` and `data`, and follows Standard Webhooks headers | The receiver needs to know what happened, and `id` lets it ignore duplicates | 2026-12-23 |
 | D-25 | The attempt row is created at claim time. After a crash, the next claim closes it as `worker_lost` | A crashed attempt stays visible in the history | 2026-12-23 |
@@ -54,13 +55,14 @@ What has been decided, what is still open, and what was rejected. This file exis
 
 | Question | Decide by |
 |---|---|
-| D-22: How do people sign in to the dashboard, and how are organizations created? Pasting an API key was proposed. Google sign-in and other options are being compared | Before week 6 |
+| What may a visitor do in the public demo? Suggested: view and replay, but not create or change endpoints, because anyone can use it | Week 6 |
 | What happens when replay is pressed twice? | Week 4, step 4.12 |
 
 ## Rejected
 
 | Option | Why not | Reconsider if |
 |---|---|---|
+| Email and password sign-in | Password storage, reset and email verification are a lot of work for no gain here | Never for this project |
 | Redis with BullMQ | Two systems to keep in step, which then needs an outbox. It also hides the locking and retry logic | PostgreSQL becomes a measured bottleneck |
 | Transactional outbox | Not needed while the queue is in the same database | The queue moves out of PostgreSQL |
 | Microservices, Kafka, Kubernetes, Terraform | Nothing here needs them | Several teams or servers |

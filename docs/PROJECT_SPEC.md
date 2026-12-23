@@ -1,6 +1,6 @@
 # EventFlow: project specification
 
-**Status:** in review. Dashboard sign-in is still open (section 11).
+**Status:** version 1. Later changes are recorded in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Problem
 
@@ -37,10 +37,10 @@ EventFlow also sends again after a timeout, so it does not remove duplicates by 
 - Retry with backoff, dead-letter, manual replay
 - HMAC signatures, SSRF protection, tenant isolation tests
 - Fake receivers that can be switched to "down" or "slow"
-- Minimal dashboard: event list, delivery timeline, replay button
+- Minimal dashboard: event list, delivery timeline, replay button, and a demo that needs no sign-in
 - One benchmark, one demo video
 
-**If there is time:** bulk replay, per-endpoint concurrency limit, circuit breaker, tracing.
+**If there is time:** Google sign-in, bulk replay, per-endpoint concurrency limit, circuit breaker, tracing.
 
 **Later:** realtime updates, rate limiting, detailed roles, a full browser test suite.
 
@@ -197,8 +197,9 @@ The weekly plan is in [ROADMAP.md](ROADMAP.md).
 
 **Done means:** F1–F10 pass in CI, the demo is online, the benchmark states its hardware and workload, and the video shows a receiver failing and recovering.
 
-## 11. Open question
+## 11. Dashboard sign-in
 
-**How do people sign in to the dashboard?** Pasting an API key, kept in an `httpOnly` cookie, was proposed. Google sign-in and other options are being compared. This does not affect weeks 1–5, where every request uses an API key.
+- **Week 6:** the user pastes an API key, which is kept in an `httpOnly` cookie. A **View demo** button opens the sample organization without signing in.
+- **Week 8, if there is time:** sign in with Google (OAuth 2.0). This adds users, sessions and a link between users and organizations. API keys stay, because shops still need them to call the API.
 
-Answered questions are in [DECISIONS.md](DECISIONS.md).
+Organizations are created by a seed script until Google sign-in exists.
