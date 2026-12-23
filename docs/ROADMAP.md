@@ -28,7 +28,7 @@ Nothing is reachable from the internet before week 7, because API keys and SSRF 
 - **#3 Data model:** 1.7 columns and Mermaid ERD · 1.8 reason for each constraint and index
 - **#4 Monorepo:** 1.9 pnpm workspace and strict TypeScript · 1.10 `apps/api` with `GET /health` · 1.11 `apps/worker`, `packages/db`, `packages/contracts` · 1.12 ESLint and Prettier
 - **#5 Local database:** 1.13 Docker Compose · 1.14 `.env.example` and README
-- **#6 CI:** 1.15 lint, type check, test, build · 1.16 PostgreSQL in CI, protect `main`
+- **#6 CI:** 1.15 lint, type check, test, build · 1.16 PostgreSQL in CI, protect `develop`
 
 ## Week 2: thin end-to-end flow
 
