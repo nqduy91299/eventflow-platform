@@ -15,6 +15,19 @@ The owner is building this to learn backend engineering and must be able to expl
 
 Stay inside the issue. If something else needs fixing, suggest a new issue.
 
+## Planning and creating issues
+
+Never plan from memory or from an earlier chat. The repo is the source of truth.
+
+1. Read `docs/DECISIONS.md`, `docs/ROADMAP.md` and the spec, then list all open and closed issues.
+2. Compare the plan with what was really built. If they differ, tell the owner before creating anything.
+3. Create issues only for the next one or two weeks, following the roadmap steps. Do not create one that already exists.
+4. Show the list to the owner and wait for approval.
+5. Match the style of issues #1–#14: a short reason, **Estimate** (1–3 hours), a **Done when** checklist, **Do after** with issue numbers, and a link to the spec. Set the label and a milestone named `Week N: topic`.
+6. Update `docs/ROADMAP.md` with the new issue numbers and mark that week as planned.
+
+A decision changes only when the owner says so. Record it in `docs/DECISIONS.md` on the same day, and update the spec and roadmap if they are affected. If two documents disagree, stop and ask.
+
 ## Decisions belong to the owner
 
 - Do not write ADRs. Ask questions and point out weak arguments instead.
