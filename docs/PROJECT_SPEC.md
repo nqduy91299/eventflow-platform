@@ -20,8 +20,8 @@ EventFlow also sends again after a timeout, so it does not remove duplicates by 
 
 | EventFlow promises | EventFlow does not promise |
 |---|---|
-| An event answered with `202` is stored and will be attempted | Exactly-once delivery |
-| At-least-once attempts, until success or the retry limit | Delivery in order |
+| An event answered with `202` is stored, with one delivery for each enabled endpoint subscribed to its type at that moment | Exactly-once delivery |
+| Each delivery is attempted until it succeeds, fails permanently (section 6) or reaches the retry limit. It waits while its endpoint is disabled | Delivery in order |
 | The same `Idempotency-Key` never creates a second event | Success when an endpoint stays broken past the retry limit |
 | One organization can never read or change another's data | |
 
@@ -40,7 +40,7 @@ EventFlow also sends again after a timeout, so it does not remove duplicates by 
 - Minimal dashboard: event list, delivery timeline, replay button
 - One benchmark, one demo video
 
-**If there is time:** per-endpoint concurrency limit, circuit breaker, bulk replay, tracing.
+**If there is time:** bulk replay, per-endpoint concurrency limit, circuit breaker, tracing.
 
 **Later:** realtime updates, rate limiting, detailed roles, a full browser test suite.
 
@@ -58,7 +58,7 @@ Dashboard (web) ───────────┘                            
 
 | Path | Role |
 |---|---|
-| `apps/api` | NestJS. Accepts events, manages endpoints and keys, serves the dashboard |
+| `apps/api` | NestJS. Accepts events, manages endpoints, serves the dashboard |
 | `apps/worker` | Claims deliveries, sends them, records results |
 | `apps/web` | Next.js dashboard |
 | `apps/receiver` | Fake warehouse, accounting and email systems |
@@ -72,28 +72,30 @@ Dashboard (web) ───────────┘                            
 | Table | Key columns | Rules |
 |---|---|---|
 | `organizations` | `id`, `name` | |
-| `api_keys` | `organization_id`, `key_hash`, `prefix`, `revoked_at` | The key is shown once and only its hash is stored |
+| `api_keys` | `organization_id`, `key_hash`, `prefix`, `revoked_at` | The key is shown once and only its hash is stored. Keys are created and revoked with a script, not through the API |
 | `endpoints` | `organization_id`, `url`, `event_types[]`, `secret_encrypted`, `enabled` | |
-| `events` | `organization_id`, `type`, `payload`, `idempotency_key`, `request_hash`, `created_at` | Unique `(organization_id, idempotency_key)` |
+| `events` | `organization_id`, `type`, `payload`, `idempotency_key`, `request_hash`, `created_at` | `idempotency_key` is required. Unique `(organization_id, idempotency_key)` |
 | `deliveries` | `organization_id`, `event_id`, `endpoint_id`, `status`, `attempt_count`, `next_attempt_at`, `lease_token`, `lease_expires_at`, `replay_of` | Unique `(event_id, endpoint_id)` where `replay_of` is null |
-| `delivery_attempts` | `delivery_id`, `attempt_number`, `response_status`, `error_code`, `duration_ms`, `started_at` | Never changed once finished |
+| `delivery_attempts` | `delivery_id`, `attempt_number`, `response_status`, `error_code`, `started_at`, `finished_at` | Created at claim time. Never changed once finished. Unique `(delivery_id, attempt_number)` |
 
 Foreign keys from `deliveries` include `organization_id`, so the database itself rejects a delivery that links two organizations.
 
 ## 6. Delivery lifecycle
 
-```
-pending ──claim──> processing ──2xx──────────────────> succeeded
-   ^                   │
-   ├──retryable error──┤
-   └──lease expired────┤
-                       └──permanent error or no attempts left──> dead_letter
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    pending --> processing: claim
+    processing --> succeeded: 2xx
+    processing --> pending: failed, attempts left
+    processing --> processing: lease expired, claimed again
+    processing --> dead_letter: permanent error or no attempts left
 ```
 
-1. **Claim.** The worker picks due rows with `FOR UPDATE SKIP LOCKED`, sets `processing`, writes a new `lease_token` and `lease_expires_at`, and adds 1 to `attempt_count`. This transaction ends before any HTTP call.
+1. **Claim.** The worker picks due rows with `FOR UPDATE SKIP LOCKED`, sets `processing`, writes a new `lease_token` and `lease_expires_at`, adds 1 to `attempt_count`, and creates the `delivery_attempts` row with no result yet. This transaction ends before any HTTP call.
 2. **Send.** One signed request, with a 10-second timeout. The lease is 60 seconds, so it outlives the request. A worker claims only as many rows as it can send immediately.
-3. **Record.** The result is saved only if `lease_token` still matches. A slow worker that lost its lease cannot overwrite the new owner's result.
-4. **Recover.** A `processing` row whose lease has expired can be claimed again. If it has no attempts left, it goes to `dead_letter`.
+3. **Record.** The delivery and its attempt are updated together, only if `lease_token` still matches. A slow worker that lost its lease cannot overwrite the new owner's result.
+4. **Recover.** The claim query also picks `processing` rows whose lease has expired. They do not go back to `pending` first. The same transaction closes the unfinished attempt with the error `worker_lost`, so a crash is visible in the history. If no attempts are left, the row goes to `dead_letter` instead.
 
 The attempt is counted at claim time, so a delivery that keeps crashing the worker still reaches the limit.
 
@@ -102,8 +104,10 @@ The attempt is counted at claim time, so a delivery that keeps crashing the work
 | Result | Action |
 |---|---|
 | `2xx` | Success |
-| Timeout, connection error, `408`, `429`, `5xx` | Retry. `Retry-After` is respected, up to a limit |
-| `3xx` and other `4xx` | Dead-letter at once (see question 2) |
+| `410 Gone`, or an address blocked by SSRF protection | Dead-letter at once |
+| Everything else: other statuses, timeout, DNS or connection error | Retry |
+
+If the response has `Retry-After`, the next attempt waits for whichever is longer, that value or the normal wait, but never more than 8 hours.
 
 There are 6 attempts in total. The waits are 1 minute, 5 minutes, 30 minutes, 2 hours and 8 hours, each with random jitter so failed deliveries do not all return together.
 
@@ -112,6 +116,8 @@ There are 6 attempts in total. The waits are 1 minute, 5 minutes, 30 minutes, 2 
 **Disabled endpoints** get no new deliveries. Deliveries already waiting are held until the endpoint is enabled again.
 
 ## 7. API
+
+### Requests to EventFlow
 
 All routes use `Authorization: Bearer <api key>`. The organization always comes from the key, never from the request.
 
@@ -133,14 +139,33 @@ Idempotency-Key: order-123-paid
 
 | Case | Response |
 |---|---|
-| New event | `202` with the event id |
+| New event | `202` with the event id and the number of deliveries, which can be 0 |
 | Same key, same body | `202` with the original event id |
 | Same key, different body | `422` |
-| Invalid body | `400` |
+| Invalid body, or no `Idempotency-Key` | `400` |
 | Body over 256 KB | `413` |
 | Missing, unknown or revoked API key | `401` |
 | Another organization's resource, by id | `404`, so its existence is not revealed |
 | List routes | `200` with only the caller's own data |
+
+### Webhooks sent by EventFlow
+
+```http
+POST https://warehouse.example/webhooks
+Content-Type: application/json
+webhook-id: <event_id>
+webhook-timestamp: 1798002002
+webhook-signature: v1,<base64>
+
+{
+  "id": "<event_id>",
+  "type": "order.paid",
+  "created_at": "2026-12-23T05:00:00Z",
+  "data": { "orderId": 123, "amount": 500000 }
+}
+```
+
+The body is the same on every attempt. Any `2xx` answer means the receiver has accepted the event. Headers and signature follow [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md). The signature arrives in week 5.
 
 ## 8. Security
 
@@ -156,12 +181,12 @@ Idempotency-Key: order-123-paid
 | F1 | Two requests with the same key arrive together | One event, same id in both responses |
 | F2 | The API crashes in the middle of saving | Event and deliveries are both saved, or neither is |
 | F3 | Two workers claim at the same time | No delivery is claimed twice |
-| F4 | A worker is killed after claiming | Another worker finishes the job after the lease expires |
+| F4 | A worker is killed after claiming | Another worker finishes the job after the lease expires, and the history shows the lost attempt |
 | F5 | A worker is killed after sending, before saving | The receiver gets a duplicate with the same `event_id` |
 | F6 | A slow worker reports after losing its lease | Its result is rejected |
 | F7 | A receiver is down, then comes back | Delivered on a later attempt |
 | F8 | A receiver never recovers | `dead_letter` after 6 attempts, then replay works |
-| F9 | An endpoint URL resolves to a private IP | Blocked, no connection is made |
+| F9 | An endpoint URL resolves to a private IP | No connection is made, and the delivery goes to `dead_letter` |
 | F10 | Organization A requests B's data | `404` on every route with an id. List routes never include B's data |
 
 These tests use a real PostgreSQL database, not mocks.
@@ -174,9 +199,9 @@ The weekly plan is in [ROADMAP.md](ROADMAP.md).
 
 ## 11. Open questions
 
-Each has a default, so work is not blocked.
+Each has a recommended answer, already used in this spec.
 
-1. **How do people sign in to the dashboard?** Default: paste an API key, kept in an `httpOnly` cookie, with organizations created by a seed script. User accounts would cost about a week.
-2. **Should other `4xx` responses be retried?** Default: no, because a `400` will probably fail again. The counter-argument is that a receiver can return `404` for a minute while it is deploying.
-3. **Are 6 attempts over about 10.6 hours right?** Default: yes. A longer schedule survives a full-day outage, but keeps broken work around longer.
-4. **How long is data kept?** Default: forever for now. Deleting an event also frees its idempotency key, so the two must be decided together.
+1. **How do people sign in to the dashboard?** Recommended: paste an API key, kept in an `httpOnly` cookie, with organizations created by a seed script. User accounts would cost about a week.
+2. **Should other `4xx` responses be retried?** Recommended: yes. A receiver can return `404` for a minute while it is deploying, and giving up at once would send every event from that minute to dead-letter. The cost is up to 5 useless requests when the error is permanent.
+3. **Are 6 attempts over about 10.6 hours right?** Recommended: yes, kept as configuration. The cost: after a longer outage every delivery is in dead-letter and must be replayed one by one, so bulk replay is the first optional feature to add.
+4. **How long is data kept?** Recommended: forever for now. Deleting an event also frees its idempotency key, so the two must be decided together.

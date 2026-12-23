@@ -89,4 +89,4 @@ Week 7 has only 4 days, so steps 7.7–7.9 are done in week 8. The demo holds on
 
 ## Optional, only when everything above is on time
 
-Per-endpoint concurrency limit, circuit breaker, bulk replay, tracing.
+In this order: bulk replay, per-endpoint concurrency limit, circuit breaker, tracing.

@@ -36,13 +36,20 @@ What has been decided, what is still open, and what was rejected. This file exis
 |---|---|---|
 | D-15 | Order of the weeks: a thin end-to-end flow in week 2, then make it stronger | [ROADMAP](ROADMAP.md) |
 | D-16 | 6 attempts, waiting 1 min, 5 min, 30 min, 2 h, 8 h with jitter | Spec 6, question 3 |
-| D-17 | Retry timeouts, connection errors, `408`, `429` and `5xx`. Other `4xx` and `3xx` go to dead-letter at once | Spec 6, question 2 |
+| D-17 | Retry everything that is not `2xx`, except `410` and addresses blocked by SSRF protection, which go to dead-letter at once | Spec 6, question 2 |
 | D-18 | 10-second request timeout, 60-second lease, attempt counted at claim time | Spec 6 |
 | D-19 | Replay creates a new delivery and keeps the same `event_id` | Spec 6 |
 | D-20 | A disabled endpoint holds its waiting deliveries until it is enabled again | Spec 6 |
 | D-21 | Same key with a different body returns `422`. Another organization's data returns `404`. Body limit is 256 KB | Spec 7 |
 | D-22 | Dashboard sign-in by pasting an API key. Organizations come from a seed script | Spec question 1 |
 | D-23 | Data is kept forever for now | Spec question 4 |
+| D-24 | The webhook body has `id`, `type`, `created_at` and `data`, and follows Standard Webhooks headers | Spec 7 |
+| D-25 | The attempt row is created at claim time. After a crash, the next claim closes it as `worker_lost` | Spec 5, 6 |
+| D-26 | `Idempotency-Key` is required. Without it the answer is `400` | Spec 5, 7 |
+| D-27 | An event with no matching endpoint is accepted with 0 deliveries | Spec 2, 7 |
+| D-28 | An expired lease is claimed directly, without going back to `pending` | Spec 6 |
+| D-29 | `Retry-After` is respected up to 8 hours | Spec 6 |
+| D-30 | API keys are created and revoked with a script. There are no key routes | Spec 5 |
 
 ## Open
 
