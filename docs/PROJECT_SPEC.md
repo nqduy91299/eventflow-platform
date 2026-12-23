@@ -12,6 +12,8 @@ When a customer pays for order #123, a shop must tell its warehouse, accounting 
 
 EventFlow sits in the middle. The shop sends an event once. EventFlow stores it, delivers it to every subscribed endpoint, retries failures, and shows the full history.
 
+EventFlow also sends again after a timeout, so it does not remove duplicates by itself. It gives every event a stable `event_id`, which lets accounting recognize the second copy and ignore it.
+
 **User:** a developer whose product needs to send webhooks to other systems.
 
 ## 2. Guarantees
@@ -119,7 +121,8 @@ All routes use `Authorization: Bearer <api key>`. The organization always comes 
 | `GET` | `/v1/events` | List events, newest first, with cursor pagination |
 | `GET` | `/v1/events/:id` | Event with its deliveries and attempts |
 | `POST` | `/v1/deliveries/:id/replay` | Replay a dead-lettered delivery |
-| `POST` `GET` `PATCH` | `/v1/endpoints` | Manage endpoints |
+| `POST` `GET` | `/v1/endpoints` | Create and list endpoints |
+| `GET` `PATCH` | `/v1/endpoints/:id` | Read and change one endpoint |
 
 ```http
 POST /v1/events
@@ -135,11 +138,13 @@ Idempotency-Key: order-123-paid
 | Same key, different body | `422` |
 | Invalid body | `400` |
 | Body over 256 KB | `413` |
-| Another organization's resource | `404`, so its existence is not revealed |
+| Missing, unknown or revoked API key | `401` |
+| Another organization's resource, by id | `404`, so its existence is not revealed |
+| List routes | `200` with only the caller's own data |
 
 ## 8. Security
 
-- **Signatures.** Each request has `webhook-id` (the `event_id`), `webhook-timestamp` and `webhook-signature`. The signature is HMAC-SHA256 over `id.timestamp.body`. Receivers should reject old timestamps.
+- **Signatures.** Each request has `webhook-id` (the `event_id`), `webhook-timestamp` and `webhook-signature`. The signature is HMAC-SHA256 over `id.timestamp.body`. The timestamp is the time of this attempt, not of the event, and every attempt is signed again. Otherwise a retry 8 hours later would look too old. Receivers should reject old timestamps.
 - **Secrets.** API keys are hashed. Signing secrets are encrypted, because the worker needs the original value to sign.
 - **SSRF.** Users choose the URLs we call, so an attacker could point us at internal services. The worker resolves the hostname, rejects private, loopback, link-local and cloud metadata addresses (IPv4 and IPv6), and connects to the exact IP it checked. It does not follow redirects, and it limits response size and time. Only the local fake receivers are exempt, by explicit configuration.
 - **Tenant isolation.** Every query is filtered by organization, and tests try to cross the boundary on every route.
@@ -157,28 +162,13 @@ Idempotency-Key: order-123-paid
 | F7 | A receiver is down, then comes back | Delivered on a later attempt |
 | F8 | A receiver never recovers | `dead_letter` after 6 attempts, then replay works |
 | F9 | An endpoint URL resolves to a private IP | Blocked, no connection is made |
-| F10 | Organization A requests B's data | `404` on every route |
+| F10 | Organization A requests B's data | `404` on every route with an id. List routes never include B's data |
 
 These tests use a real PostgreSQL database, not mocks.
 
-## 10. Roadmap and definition of done
+## 10. Definition of done
 
-| Week | Dates | Result |
-|---|---|---|
-| 1 | 22–28 Dec | Spec, data model, queue ADR, repo skeleton, CI |
-| 2 | 29 Dec – 4 Jan | Thin flow end to end: ingest, store, send, receive |
-| 3 | 5–11 Jan | API keys, endpoint management, idempotency, crash recovery |
-| 4 | 12–18 Jan | Retry, dead-letter, replay, failing receivers |
-| 5 | 19–25 Jan | HMAC, SSRF, tenant isolation tests |
-| 6 | 26 Jan – 1 Feb | Dashboard |
-| 7 | 2–5 Feb | First deployment |
-| – | 6–14 Feb | Tet break |
-| 8 | 15–22 Feb | Benchmark, catch-up |
-| 9–10 | 23 Feb – 8 Mar | Demo video, README, polish |
-
-Nothing is reachable from the internet before week 7, because API keys and SSRF protection arrive in weeks 3 and 5.
-
-**If the project is late,** cut dashboard polish first, then the benchmark. Never cut F1–F10.
+The weekly plan is in [ROADMAP.md](ROADMAP.md).
 
 **Done means:** F1–F10 pass in CI, the demo is online, the benchmark states its hardware and workload, and the video shows a receiver failing and recovering.
 
@@ -188,5 +178,5 @@ Each has a default, so work is not blocked.
 
 1. **How do people sign in to the dashboard?** Default: paste an API key, kept in an `httpOnly` cookie, with organizations created by a seed script. User accounts would cost about a week.
 2. **Should other `4xx` responses be retried?** Default: no, because a `400` will probably fail again. The counter-argument is that a receiver can return `404` for a minute while it is deploying.
-3. **Are 6 attempts over about 10.5 hours right?** Default: yes. A longer schedule survives a full-day outage, but keeps broken work around longer.
+3. **Are 6 attempts over about 10.6 hours right?** Default: yes. A longer schedule survives a full-day outage, but keeps broken work around longer.
 4. **How long is data kept?** Default: forever for now. Deleting an event also frees its idempotency key, so the two must be decided together.

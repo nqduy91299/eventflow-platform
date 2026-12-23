@@ -14,10 +14,12 @@ From an empty repo to an online demo in 10 weeks. Each step takes 15 to 90 minut
 | 6 | 26 Jan – 1 Feb | Every attempt is visible in the dashboard, with replay | Proposed |
 | 7 | 2–5 Feb | A public HTTPS link | Proposed |
 | – | 6–14 Feb | Tet break | – |
-| 8 | 15–22 Feb | An honest benchmark, and time to catch up | Proposed |
+| 8 | 15–22 Feb | Automatic deployment, backups, an honest benchmark, and time to catch up | Proposed |
 | 9–10 | 23 Feb – 8 Mar | README and demo video. No new features | Proposed |
 
-**If late:** cut dashboard polish, then the benchmark. Never cut F1–F10.
+**If late:** cut dashboard polish first, then shrink the benchmark to a single measurement. Never cut F1–F10.
+
+Nothing is reachable from the internet before week 7, because API keys and SSRF protection arrive in weeks 3 and 5.
 
 ## Week 1: foundation
 
@@ -73,11 +75,13 @@ From an empty repo to an online demo in 10 weeks. Each step takes 15 to 90 minut
 - **Before this week:** create the Oracle Cloud account and VM early, because free capacity can take days to find
 - **Package:** 7.1 Dockerfiles · 7.2 run everything with Docker Compose locally
 - **Server:** 7.3 SSH, Docker, firewall · 7.4 Caddy and HTTPS · 7.5 first release, migration and seed · 7.6 check that the database and receivers are not public
+
+Week 7 has only 4 days, so steps 7.7–7.9 are done in week 8. The demo holds only test data until then.
+
+## Week 8: operations, benchmark and catch-up (proposed)
+
 - **Operate:** 7.7 deploy on merge · 7.8 nightly backup and one real restore · 7.9 rollback guide
-
-## Week 8: benchmark and catch-up (proposed)
-
-- 8.1 run F1–F10 and finish what is missing first · 8.2 choose one question, record hardware and data · 8.3 k6 script · 8.4 compare 1, 2 and 4 workers · 8.5 `EXPLAIN ANALYZE` on the claim query · 8.6 `docs/benchmark.md` with its limits
+- **Benchmark:** 8.1 run F1–F10 and finish what is missing first · 8.2 choose one question, record hardware and data · 8.3 k6 script · 8.4 compare 1, 2 and 4 workers · 8.5 `EXPLAIN ANALYZE` on the claim query · 8.6 `docs/benchmark.md` with its limits
 
 ## Weeks 9–10: explain it (proposed)
 
