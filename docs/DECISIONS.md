@@ -29,33 +29,32 @@ What has been decided, what is still open, and what was rejected. This file exis
 | D-12 | Specs and ADRs are Markdown in this repo | They change together with the code | 2026-12-23 |
 | D-13 | Tasks are GitHub Issues on a GitHub Projects board | Anyone can view it, and a merged pull request closes its issue | 2026-12-23 |
 | D-14 | Code one issue at a time with an AI assistant that plans first. The owner decides and writes the ADRs | The owner must be able to explain all of it | 2026-12-23 |
+| D-16 | 6 attempts, waiting 1 min, 5 min, 30 min, 2 h, 8 h with jitter | Long enough for the first version, and kept as configuration. After a longer outage, deliveries are replayed one by one until bulk replay exists | 2026-12-23 |
+| D-17 | Retry everything that is not `2xx`, except `410` and addresses blocked by SSRF protection, which go to dead-letter at once | A receiver can return `404` for a minute while deploying. A few useless requests cost less than lost events | 2026-12-23 |
+| D-23 | Data is kept forever for now | Deleting an event also frees its idempotency key | 2026-12-23 |
+| D-24 | The webhook body has `id`, `type`, `created_at` and `data`, and follows Standard Webhooks headers | The receiver needs to know what happened, and `id` lets it ignore duplicates | 2026-12-23 |
+| D-25 | The attempt row is created at claim time. After a crash, the next claim closes it as `worker_lost` | A crashed attempt stays visible in the history | 2026-12-23 |
+| D-26 | `Idempotency-Key` is required. Without it the answer is `400` | Without a key, a resend cannot be told apart from a new event | 2026-12-23 |
+| D-27 | An event with no matching endpoint is accepted with 0 deliveries | The event is stored, and the answer is honest that nobody receives it | 2026-12-23 |
+| D-28 | An expired lease is claimed directly, without going back to `pending` | One claim query, no extra step | 2026-12-23 |
+| D-29 | `Retry-After` is respected up to 8 hours | Respects the receiver without letting it delay a delivery forever | 2026-12-23 |
+| D-30 | API keys are created and revoked with a script. There are no key routes | Key routes would themselves need a way to sign in first | 2026-12-23 |
 
 ## Defaults, not yet confirmed
 
 | ID | Default | Where |
 |---|---|---|
 | D-15 | Order of the weeks: a thin end-to-end flow in week 2, then make it stronger | [ROADMAP](ROADMAP.md) |
-| D-16 | 6 attempts, waiting 1 min, 5 min, 30 min, 2 h, 8 h with jitter | Spec 6, question 3 |
-| D-17 | Retry everything that is not `2xx`, except `410` and addresses blocked by SSRF protection, which go to dead-letter at once | Spec 6, question 2 |
 | D-18 | 10-second request timeout, 60-second lease, attempt counted at claim time | Spec 6 |
 | D-19 | Replay creates a new delivery and keeps the same `event_id` | Spec 6 |
 | D-20 | A disabled endpoint holds its waiting deliveries until it is enabled again | Spec 6 |
 | D-21 | Same key with a different body returns `422`. Another organization's data returns `404`. Body limit is 256 KB | Spec 7 |
-| D-22 | Dashboard sign-in by pasting an API key. Organizations come from a seed script | Spec question 1 |
-| D-23 | Data is kept forever for now | Spec question 4 |
-| D-24 | The webhook body has `id`, `type`, `created_at` and `data`, and follows Standard Webhooks headers | Spec 7 |
-| D-25 | The attempt row is created at claim time. After a crash, the next claim closes it as `worker_lost` | Spec 5, 6 |
-| D-26 | `Idempotency-Key` is required. Without it the answer is `400` | Spec 5, 7 |
-| D-27 | An event with no matching endpoint is accepted with 0 deliveries | Spec 2, 7 |
-| D-28 | An expired lease is claimed directly, without going back to `pending` | Spec 6 |
-| D-29 | `Retry-After` is respected up to 8 hours | Spec 6 |
-| D-30 | API keys are created and revoked with a script. There are no key routes | Spec 5 |
 
 ## Open
 
 | Question | Decide by |
 |---|---|
-| The 4 questions in spec section 11 (D-16, D-17, D-22, D-23) | Spec review, #1 |
+| D-22: How do people sign in to the dashboard, and how are organizations created? Pasting an API key was proposed. Google sign-in and other options are being compared | Before week 6 |
 | What happens when replay is pressed twice? | Week 4, step 4.12 |
 
 ## Rejected

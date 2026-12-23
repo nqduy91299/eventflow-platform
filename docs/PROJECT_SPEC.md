@@ -1,6 +1,6 @@
 # EventFlow: project specification
 
-**Status:** draft, waiting for review. Section 11 lists the questions that are still open.
+**Status:** in review. Dashboard sign-in is still open (section 11).
 
 ## 1. Problem
 
@@ -197,11 +197,8 @@ The weekly plan is in [ROADMAP.md](ROADMAP.md).
 
 **Done means:** F1–F10 pass in CI, the demo is online, the benchmark states its hardware and workload, and the video shows a receiver failing and recovering.
 
-## 11. Open questions
+## 11. Open question
 
-Each has a recommended answer, already used in this spec.
+**How do people sign in to the dashboard?** Pasting an API key, kept in an `httpOnly` cookie, was proposed. Google sign-in and other options are being compared. This does not affect weeks 1–5, where every request uses an API key.
 
-1. **How do people sign in to the dashboard?** Recommended: paste an API key, kept in an `httpOnly` cookie, with organizations created by a seed script. User accounts would cost about a week.
-2. **Should other `4xx` responses be retried?** Recommended: yes. A receiver can return `404` for a minute while it is deploying, and giving up at once would send every event from that minute to dead-letter. The cost is up to 5 useless requests when the error is permanent.
-3. **Are 6 attempts over about 10.6 hours right?** Recommended: yes, kept as configuration. The cost: after a longer outage every delivery is in dead-letter and must be replayed one by one, so bulk replay is the first optional feature to add.
-4. **How long is data kept?** Recommended: forever for now. Deleting an event also frees its idempotency key, so the two must be decided together.
+Answered questions are in [DECISIONS.md](DECISIONS.md).
